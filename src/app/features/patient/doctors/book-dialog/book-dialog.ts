@@ -54,7 +54,8 @@ export class BookDialogComponent implements OnInit {
   ngOnInit() {
     this.http.get<any[]>(`${environment.apiUrl}/timeslots?doctorId=${this.data.doctor.id}`).subscribe({
       next: (data) => {
-        this.slots = data ?? [];
+        // The API only returns open future slots, but stay defensive about booked ones.
+        this.slots = (data ?? []).filter((slot: any) => !slot.isBooked);
         this.dayGroups = this.groupSlotsByDay(this.slots);
         this.selectedDayKey = this.dayGroups[0]?.key ?? '';
         this.syncSelectedSlot();
@@ -131,12 +132,30 @@ export class BookDialogComponent implements OnInit {
     });
   }
 
+  formatTime(value: string): string {
+    if (!value) return '';
+
+    const [hoursPart, minutesPart] = value.split(':');
+    const hours = Number(hoursPart);
+    const minutes = Number(minutesPart ?? 0);
+
+    if (Number.isNaN(hours)) return value;
+
+    const suffix = hours >= 12 ? 'PM' : 'AM';
+    const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+
+    return `${hour12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+  }
+
   private groupSlotsByDay(slots: any[]) {
     const grouped = new Map<string, { key: string; date: Date; slots: any[] }>();
 
     for (const slot of slots) {
-      const slotDate = new Date(slot.startAtUtc);
-      const dayKey = slotDate.toISOString().slice(0, 10);
+      // The API returns { id, date: 'yyyy-MM-dd', startTime: 'HH:mm', endTime: 'HH:mm' }
+      if (!slot?.date || !slot?.startTime) continue;
+
+      const slotDate = new Date(`${slot.date}T${slot.startTime}:00`);
+      const dayKey = slot.date;
 
       if (!grouped.has(dayKey)) {
         grouped.set(dayKey, {

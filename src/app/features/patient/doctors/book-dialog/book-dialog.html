@@ -79,9 +79,9 @@
                 class="time-slot"
                 [class.time-slot--active]="form.value.timeSlotId === slot.id"
                 (click)="selectTimeSlot(slot.id)">
-                <span>{{ slot.startAtUtc | date:'h:mm a' }}</span>
+                <span>{{ formatTime(slot.startTime) }}</span>
                 <span class="time-slot__divider">-</span>
-                <span>{{ slot.endAtUtc | date:'h:mm a' }}</span>
+                <span>{{ formatTime(slot.endTime) }}</span>
               </button>
             }
           </div>
